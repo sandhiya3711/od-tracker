@@ -1,0 +1,10 @@
+{
+  "name": "smartod-root",
+  "version": "1.0.0",
+  "description": "Root package runner for SmartOD Tracker System",
+  "scripts": {
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "dev": "npx concurrently \"npm run dev:backend\" \"npm run dev:frontend\""
+  }
+}

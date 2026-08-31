@@ -1,0 +1,31 @@
+# Node dependencies
+node_modules/
+**/node_modules/
+
+# Next.js build
+.next/
+**/.next/
+
+# NestJS / TypeScript build
+dist/
+**/dist/
+
+# Environment files
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Uploads and temporary files
+uploads/
+**/uploads/
+.DS_Store
+Thumbs.db

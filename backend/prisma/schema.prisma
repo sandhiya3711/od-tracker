@@ -1,0 +1,128 @@
+datasource db {
+  provider = "sqlite" // Set to "postgresql" for production
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id             String          @id @default(uuid())
+  email          String          @unique
+  password       String
+  role           String          // "STUDENT", "COORDINATOR", "HOD", "ADMIN"
+  name           String
+  mobile         String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  
+  studentProfile StudentProfile?
+  facultyProfile FacultyProfile?
+  
+  // Audits and Notifications
+  auditLogs      AuditLog[]
+  notifications  InAppNotification[]
+  
+  // Actions
+  assignedApplications   ODApplication[] @relation("FacultyInCharge")
+  coordinatorApproved    ODApplication[] @relation("CoordinatorApprover")
+  hodApproved            ODApplication[] @relation("HodApprover")
+}
+
+model StudentProfile {
+  id             String          @id @default(uuid())
+  userId         String          @unique
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  registerNumber String          @unique
+  department     String
+  year           Int             // 1, 2, 3, 4
+  section        String          // A, B, C...
+  
+  applications   ODApplication[]
+}
+
+model FacultyProfile {
+  id             String          @id @default(uuid())
+  userId         String          @unique
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department     String
+  signatureUrl   String?         // Path to signature image or base64 data url
+}
+
+model AcademicYear {
+  id             String          @id @default(uuid())
+  year           String          @unique // e.g., "2026-2027"
+  isActive       Boolean         @default(false)
+  createdAt      DateTime        @default(now())
+}
+
+model Department {
+  id             String          @id @default(uuid())
+  name           String          @unique
+  code           String          @unique // e.g., "CSE"
+  createdAt      DateTime        @default(now())
+}
+
+model ODApplication {
+  id                 String          @id @default(uuid()) // Unique Verification ID / UUID
+  studentId          String
+  student            StudentProfile  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  
+  // Form fields
+  eventName          String
+  eventType          String          // "Symposium", "Sports", "Workshop", "Conference", etc.
+  organization       String
+  startDate          DateTime
+  endDate            DateTime
+  fromTime           String
+  toTime             String
+  place              String
+  reason             String
+  proofUrl           String?
+  remarks            String?         // Student remarks
+  
+  // Reviewer relations
+  facultyInChargeId  String?
+  facultyInCharge    User?           @relation("FacultyInCharge", fields: [facultyInChargeId], references: [id])
+  
+  // Status and remarks
+  status             String          @default("DRAFT") // "DRAFT", "SUBMITTED", "COORDINATOR_REVIEW", "RETURNED", "REJECTED_BY_COORDINATOR", "COORDINATOR_APPROVED", "HOD_REVIEW", "REJECTED_BY_HOD", "APPROVED", "COMPLETED"
+  coordinatorRemarks String?
+  hodRemarks         String?
+  
+  // Approval metadata
+  approvedByCoordinatorId String?
+  approvedByCoordinator   User?      @relation("CoordinatorApprover", fields: [approvedByCoordinatorId], references: [id])
+  approvedByHodId         String?
+  approvedByHod           User?      @relation("HodApprover", fields: [approvedByHodId], references: [id])
+  approvedAt              DateTime?
+  pdfUrl                  String?
+  verificationToken       String          @unique @default(uuid())
+  
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  
+  auditLogs          AuditLog[]
+}
+
+model AuditLog {
+  id             String          @id @default(uuid())
+  applicationId  String?
+  application    ODApplication?  @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  userId         String
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action         String          // "DRAFT_SAVED", "SUBMITTED", "RETURNED", "APPROVED_BY_COORDINATOR", "REJECTED_BY_COORDINATOR", "APPROVED_BY_HOD", "REJECTED_BY_HOD", "COMPLETED"
+  remarks        String?
+  createdAt      DateTime        @default(now())
+}
+
+model InAppNotification {
+  id             String          @id @default(uuid())
+  userId         String
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title          String
+  message        String
+  isRead         Boolean         @default(false)
+  createdAt      DateTime        @default(now())
+}
